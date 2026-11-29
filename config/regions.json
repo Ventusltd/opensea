@@ -1,0 +1,15 @@
+{
+  "schema": "opensea.regions.v1",
+  "regions": {
+    "isle-of-wight": {
+      "url": "https://download.geofabrik.de/europe/united-kingdom/england/isle-of-wight-latest.osm.pbf",
+      "label": "Isle of Wight",
+      "stage": 1
+    },
+    "hampshire": {
+      "url": "https://download.geofabrik.de/europe/united-kingdom/england/hampshire-latest.osm.pbf",
+      "label": "Hampshire",
+      "stage": 1
+    }
+  }
+}
