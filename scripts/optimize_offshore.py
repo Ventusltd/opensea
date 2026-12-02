@@ -24,23 +24,24 @@ def simplify_polygon(geometry):
     metric=transform(FWD,original)
     if not metric.is_valid or metric.is_empty:
         raise ValueError("invalid projected polygon")
-    simple=metric.simplify(TOLERANCE_M,preserve_topology=True)
-    if simple.is_empty or not simple.is_valid or simple.geom_type!=metric.geom_type:
-        raise ValueError("simplified topology invalid")
-    # Sampled GEOS Hausdorff metric, not a certified maximum boundary error.
-    displacement=metric.boundary.hausdorff_distance(simple.boundary)
-    if displacement>TOLERANCE_M+0.001:
-        raise ValueError("sampled boundary displacement exceeds tolerance")
-    loss=abs(simple.area-metric.area)/metric.area
-    if loss>0.02:
-        # Small or thin polygons may need original geometry.
-        simple=metric
-        displacement=0.0
-        loss=0.0
-    result=transform(BACK,simple) if simple is not metric else original
-    if not result.is_valid or result.is_empty:
-        raise ValueError("inverse projection invalid")
-    return result,displacement,loss
+    # Try progressively smaller tolerances, then exact source geometry.
+    # Inverse projection and validity are checked for every candidate.
+    for tolerance in (20,10,5,2.5,1,0):
+        if tolerance==0:
+            return original,0.0,0.0
+        simple=metric.simplify(tolerance,preserve_topology=True)
+        if simple.is_empty or not simple.is_valid or simple.geom_type!=metric.geom_type:
+            continue
+        result=transform(BACK,simple)
+        if not result.is_valid or result.is_empty:
+            continue
+        roundtrip=transform(FWD,result)
+        # Discrete GEOS Hausdorff; not a certified continuous maximum.
+        displacement=metric.boundary.hausdorff_distance(roundtrip.boundary)
+        loss=abs(roundtrip.area-metric.area)/metric.area
+        if displacement<=TOLERANCE_M+0.001 and loss<=0.02:
+            return result,displacement,loss
+    raise AssertionError("unreachable")
 
 def label(properties, fid):
     keys=("name","sitename","site_name","projectname","project_name","agreementname","agreement_name","windfarmname","wind_farm_name")
